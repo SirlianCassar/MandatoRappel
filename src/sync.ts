@@ -58,6 +58,7 @@ function matchData(m: Match) {
     status: m.status,
     score: m.score ?? null,
     outcome: m.outcome ?? null,
+    stream: m.streamUrl ?? null,
   };
 }
 
@@ -121,7 +122,7 @@ export function planSync(params: {
 
     actions.push({ type: "put", uid, payload, isNew: false });
     stats.updated++;
-    const url = cfg.streamUrl;
+    const url = m.streamUrl ?? cfg.streamUrl;
     const vs = `${cfg.teamName} vs ${teamLabel(m.opponent)}`;
 
     if (existing.startUtcIso !== m.startUtcIso && m.status === "upcoming") {
@@ -201,7 +202,7 @@ export function planSync(params: {
           kind: "new",
           title: `🆕 ${cfg.teamName} vs ${teamLabel(m.opponent)}`,
           body: `${relativeDay(m.startUtcIso, now)}${m.bestOf ? ` · BO${m.bestOf}` : ""}\n${competitionLabel(m)}`,
-          url: cfg.streamUrl,
+          url: m.streamUrl ?? cfg.streamUrl,
           priority: "default",
           match: matchData(m),
         });

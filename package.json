@@ -1,8 +1,8 @@
 {
   "name": "mandato-rappel",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": true,
-  "description": "Synchronise les matchs Valorant de MDR vers un calendrier iCloud (CalDAV), avec notifications push.",
+  "description": "Synchronise les matchs Valorant de Mandatory (MDR) vers un calendrier iCloud via l'API PandaScore, avec notifications push.",
   "type": "module",
   "engines": {
     "node": ">=22.0.0"
@@ -17,9 +17,6 @@
   "dependencies": {
     "fast-xml-parser": "^5.12.0",
     "luxon": "^3.7.2"
-  },
-  "optionalDependencies": {
-    "playwright": "^1.65.0"
   },
   "devDependencies": {
     "@types/luxon": "^3.7.6",

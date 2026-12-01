@@ -94,14 +94,15 @@ export function buildEventPayload(m: Match, cfg: { streamUrl: string; matchPageU
     lines.push(`🏁 Résultat : ${verdict} ${m.score.team}–${m.score.opponent}`);
   }
   lines.push("");
-  lines.push(`📺 ${cfg.streamUrl}`);
+  const stream = m.streamUrl ?? cfg.streamUrl;
+  lines.push(`📺 ${stream}`);
   lines.push(`🔗 ${cfg.matchPageUrl}`);
 
   return {
     summary: summaryFor(m),
     location,
     description: lines.join("\n"),
-    url: cfg.streamUrl,
+    url: stream,
     startUtcIso: start.toUTC().toISO()!,
     endUtcIso: end.toUTC().toISO()!,
     officialStartUtcIso: official.toUTC().toISO()!,

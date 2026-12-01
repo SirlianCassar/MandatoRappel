@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DateTime } from "luxon";
-import { eventToMatch, fetchRiotMatches, pickLeagues } from "../src/sources/riot.js";
+import { fetchPandaScoreMatches, pickStream, pickTeam, psToMatch } from "../src/sources/pandascore.js";
 import { planSync, uidFor, buildFeed } from "../src/sync.js";
 import { emptyState } from "../src/state.js";
 import { buildEventPayload } from "../src/format.js";
@@ -18,82 +18,138 @@ const cfg = {
   teamName: "MDR",
 };
 
-function rawEvent(over: { id?: string; start?: string; state?: string; opp?: string; oppCode?: string; wins?: [number, number]; outcome?: string; count?: number } = {}) {
+const MDR_ID = 130451;
+
+function rawPs(over: { id?: number; start?: string; status?: string; opp?: string; oppAcr?: string; scores?: [number, number]; winner?: "us" | "them"; bo?: number; streams?: any[]; oppId?: number } = {}) {
+  const oppId = over.oppId ?? 999;
   return {
-    startTime: over.start ?? "2026-11-13T19:00:00Z",
-    state: over.state ?? "unstarted",
-    type: "match",
-    blockName: "Semaine 4",
-    league: { name: "Challengers France", slug: "challengers_france" },
-    match: {
-      id: over.id ?? "113000000000001",
-      strategy: { type: "bestOf", count: over.count ?? 3 },
-      teams: [
-        { name: over.opp ?? "Joblife", code: over.oppCode ?? "JL", record: { wins: 3, losses: 1 }, result: { outcome: null, gameWins: over.wins?.[1] ?? 0 } },
-        { name: "Mandatory", code: "MDR", record: { wins: 4, losses: 0 }, result: { outcome: over.outcome ?? null, gameWins: over.wins?.[0] ?? 0 } },
-      ],
-    },
+    id: over.id ?? 1844426,
+    status: over.status ?? "not_started",
+    begin_at: over.start ?? "2026-11-13T19:00:00Z",
+    scheduled_at: over.start ?? "2026-11-13T19:00:00Z",
+    match_type: "best_of",
+    number_of_games: over.bo ?? 3,
+    league: { name: "VCT" },
+    serie: { full_name: "EMEA Kickoff 2027" },
+    tournament: { name: "Group A" },
+    // Ordre volontairement « adversaire d'abord » : le score doit être réassocié à chaque équipe.
+    opponents: [
+      { opponent: { id: oppId, name: over.opp ?? "Joblife", acronym: over.oppAcr ?? "JL" } },
+      { opponent: { id: MDR_ID, name: "Mandatory", acronym: "MDR" } },
+    ],
+    results: over.scores
+      ? [
+          { team_id: oppId, score: over.scores[1] },
+          { team_id: MDR_ID, score: over.scores[0] },
+        ]
+      : [
+          { team_id: oppId, score: 0 },
+          { team_id: MDR_ID, score: 0 },
+        ],
+    winner_id: over.winner === "us" ? MDR_ID : over.winner === "them" ? oppId : null,
+    streams_list: over.streams ?? [{ raw_url: "https://www.twitch.tv/valorant_emea", main: true, official: true, language: "en" }],
   };
 }
 
-const opts = { teamName: "MDR", aliases: ["Mandatory"] };
 const NOW = DateTime.fromISO("2026-11-08T10:00:00Z", { zone: "utc" });
 
-test("eventToMatch : extrait équipe, adversaire, BO et compétition", () => {
-  const m = eventToMatch(rawEvent(), opts)!;
+test("psToMatch : extrait équipe, adversaire, BO, compétition et stream", () => {
+  const m = psToMatch(rawPs(), MDR_ID)!;
+  assert.equal(m.id, "ps-1844426");
   assert.equal(m.team.code, "MDR");
   assert.equal(m.opponent.name, "Joblife");
   assert.equal(m.bestOf, 3);
-  assert.equal(m.stage, "Semaine 4");
+  assert.equal(m.league, "VCT · EMEA Kickoff 2027");
+  assert.equal(m.stage, "Group A");
   assert.equal(m.status, "upcoming");
   assert.equal(m.score, undefined);
+  assert.equal(m.streamUrl, "https://www.twitch.tv/valorant_emea");
 });
 
-test("eventToMatch : ignore TBD et les matchs sans MDR", () => {
-  assert.equal(eventToMatch(rawEvent({ opp: "TBD", oppCode: "TBD" }), opts), null);
-  const other = rawEvent();
-  other.match.teams[1] = { ...other.match.teams[1]!, name: "Gentle Mates", code: "M8" };
-  assert.equal(eventToMatch(other, opts), null);
+test("psToMatch : ignore adversaire inconnu, match annulé et matchs sans MDR", () => {
+  const tbd = rawPs();
+  tbd.opponents = [tbd.opponents[1]!];
+  assert.equal(psToMatch(tbd, MDR_ID), null);
+  assert.equal(psToMatch(rawPs({ status: "canceled" }), MDR_ID), null);
+  assert.equal(psToMatch(rawPs(), 42), null);
 });
 
-test("eventToMatch : résultat d'un match terminé", () => {
-  const m = eventToMatch(rawEvent({ state: "completed", wins: [2, 1], outcome: "win" }), opts)!;
-  assert.deepEqual(m.score, { team: 2, opponent: 1 });
-  assert.equal(m.outcome, "win");
+test("psToMatch : score remis dans l'ordre MDR–adversaire", () => {
+  const win = psToMatch(rawPs({ status: "finished", scores: [2, 1], winner: "us" }), MDR_ID)!;
+  assert.deepEqual(win.score, { team: 2, opponent: 1 });
+  assert.equal(win.outcome, "win");
+  const loss = psToMatch(rawPs({ status: "finished", scores: [0, 2], winner: "them" }), MDR_ID)!;
+  assert.deepEqual(loss.score, { team: 0, opponent: 2 });
+  assert.equal(loss.outcome, "loss");
 });
 
-test("pickLeagues : tolère accents, casse et slugs", () => {
-  const leagues = [
-    { id: "1", name: "VCT EMEA", slug: "vct_emea" },
-    { id: "2", name: "Challengers France", slug: "challengers_france" },
-    { id: "3", name: "Challengers Spain", slug: "challengers_spain" },
-  ];
-  assert.deepEqual(pickLeagues(leagues, ["challengers  FRANCE"]).map((l) => l.id), ["2"]);
+test("pickStream : préfère le stream officiel français", () => {
+  const url = pickStream([
+    { raw_url: "https://www.twitch.tv/valorant_emea", main: true, official: true, language: "en" },
+    { raw_url: "https://www.twitch.tv/zerator", main: false, official: true, language: "fr" },
+  ]);
+  assert.equal(url, "https://www.twitch.tv/zerator");
 });
 
-test("fetchRiotMatches : ligues + pagination avec un faux fetch", async () => {
+test("pickTeam : acronyme exact, équipe française en priorité", () => {
+  const t = pickTeam(
+    [
+      { id: 1, name: "Mandatory Academy", acronym: "MDRA", location: "FR" },
+      { id: 2, name: "MDR Gaming", acronym: "MDR", location: "BR" },
+      { id: MDR_ID, name: "Mandatory", acronym: "MDR", location: "FR" },
+    ],
+    "MDR",
+    ["Mandatory"],
+  );
+  assert.equal(t?.id, MDR_ID);
+});
+
+test("fetchPandaScoreMatches : à venir + en cours + résultats récents seulement", async () => {
   const calls: string[] = [];
-  const fakeFetch = (async (input: URL | string) => {
+  const fakeFetch = (async (input: URL | string, init?: RequestInit) => {
     const url = new URL(String(input));
-    calls.push(url.pathname.split("/").pop() + (url.searchParams.get("pageToken") ? "+page" : ""));
-    let body: unknown;
-    if (url.pathname.endsWith("getLeagues")) body = { data: { leagues: [{ id: "42", name: "Challengers France", slug: "challengers_france" }] } };
-    else if (!url.searchParams.get("pageToken")) body = { data: { schedule: { pages: { newer: "tok" }, events: [rawEvent()] } } };
-    else body = { data: { schedule: { pages: { newer: null }, events: [rawEvent({ id: "2", start: "2026-11-20T19:00:00Z", opp: "Gentle Mates", oppCode: "M8" })] } } };
+    assert.equal((init?.headers as Record<string, string>).Authorization, "Bearer tok");
+    assert.equal(url.searchParams.get("filter[opponent_id]"), String(MDR_ID));
+    calls.push(url.pathname);
+    let body: unknown = [];
+    if (url.pathname.endsWith("/upcoming")) body = [rawPs(), rawPs({ id: 2, start: "2026-11-20T19:00:00Z", opp: "Gentle Mates", oppAcr: "M8", oppId: 5 })];
+    if (url.pathname.endsWith("/past")) {
+      assert.ok(url.searchParams.get("range[begin_at]")?.startsWith("2026-11-06T10:00:00"));
+      body = [
+        rawPs({ id: 3, start: "2026-11-07T19:00:00Z", status: "finished", scores: [2, 0], winner: "us" }),
+        rawPs({ id: 4, start: "2022-05-31T20:00:00Z", status: "canceled" }),
+        rawPs({ id: 5, start: "2026-10-01T19:00:00Z", status: "finished", scores: [0, 2], winner: "them" }),
+      ];
+    }
     return new Response(JSON.stringify(body), { status: 200 });
   }) as typeof fetch;
-  const { matches } = await fetchRiotMatches({ teamName: "MDR", aliases: [], leagues: ["Challengers France"], leagueIds: [], fetchFn: fakeFetch });
-  assert.equal(matches.length, 2);
-  assert.deepEqual(calls, ["getLeagues", "getSchedule", "getSchedule+page"]);
+  const { matches } = await fetchPandaScoreMatches({ token: "tok", teamId: MDR_ID, teamName: "MDR", aliases: [], includeRecentResults: true, now: new Date(NOW.toMillis()), fetchFn: fakeFetch });
+  assert.deepEqual(matches.map((x) => x.id).sort(), ["ps-1844426", "ps-2", "ps-3"]);
+  assert.deepEqual(calls.sort(), ["/valorant/matches/past", "/valorant/matches/running", "/valorant/matches/upcoming"]);
 });
 
-test("fetchRiotMatches : erreur claire si la ligue est introuvable", async () => {
-  const fakeFetch = (async () => new Response(JSON.stringify({ data: { leagues: [{ id: "1", name: "VCT EMEA" }] } }))) as unknown as typeof fetch;
-  await assert.rejects(fetchRiotMatches({ teamName: "MDR", aliases: [], leagues: ["Challengers France"], leagueIds: [], fetchFn: fakeFetch }), /Aucune ligue/);
+test("fetchPandaScoreMatches : sans résultats, aucun match passé n'est demandé", async () => {
+  const calls: string[] = [];
+  const fakeFetch = (async (input: URL | string) => {
+    calls.push(new URL(String(input)).pathname);
+    return new Response("[]", { status: 200 });
+  }) as typeof fetch;
+  await fetchPandaScoreMatches({ token: "tok", teamId: MDR_ID, teamName: "MDR", aliases: [], includeRecentResults: false, fetchFn: fakeFetch });
+  assert.ok(!calls.some((c) => c.endsWith("/past")));
+});
+
+test("fetchPandaScoreMatches : token refusé → erreur claire, sans réessayer", async () => {
+  let n = 0;
+  const fakeFetch = (async () => {
+    n++;
+    return new Response('{"error":"Token is invalid"}', { status: 401 });
+  }) as unknown as typeof fetch;
+  await assert.rejects(fetchPandaScoreMatches({ token: "bad", teamId: MDR_ID, teamName: "MDR", aliases: [], includeRecentResults: false, fetchFn: fakeFetch }), /HTTP 401/);
+  assert.equal(n, 2); // upcoming + running, une seule tentative chacun
 });
 
 function m(over: Partial<Match> = {}): Match {
-  return { ...eventToMatch(rawEvent(), opts)!, ...over };
+  return { ...psToMatch(rawPs(), MDR_ID)!, ...over };
 }
 
 test("planSync : premier lancement → création + récapitulatif unique", () => {
@@ -145,20 +201,19 @@ test("planSync : match disparu supprimé seulement après 3 runs", () => {
     st = p.nextState;
   }
   const p3 = planSync({ matches: [], state: st, freshState: false, now: NOW, cfg, canDetectRemovals: true });
-  assert.deepEqual(p3.actions, [{ type: "delete", uid: uidFor("113000000000001") }]);
+  assert.deepEqual(p3.actions, [{ type: "delete", uid: uidFor("ps-1844426") }]);
   assert.equal(p3.notices[0]!.kind, "removed");
 });
 
-test("planSync : en mode scraping, jamais de suppression", () => {
+test("planSync : sans détection des retraits, jamais de suppression", () => {
   let st = planSync({ matches: [m()], state: emptyState(), freshState: false, now: NOW, cfg, canDetectRemovals: true }).nextState;
   for (let i = 0; i < 5; i++) st = planSync({ matches: [], state: st, freshState: false, now: NOW, cfg, canDetectRemovals: false }).nextState;
   assert.ok(Object.keys(st.events).length === 1);
 });
 
-test("planSync : bascule de source sans doublon (même heure + même adversaire)", () => {
-  const first = planSync({ matches: [m()], state: emptyState(), freshState: false, now: NOW, cfg, canDetectRemovals: true });
-  const scraped = m({ id: "s-abc", source: "scrape", opponent: { name: "JL", code: "JL" } });
-  const p = planSync({ matches: [scraped], state: first.nextState, freshState: false, now: NOW, cfg, canDetectRemovals: false });
+test("planSync : passage à PandaScore sans doublon (même heure + même adversaire)", () => {
+  const first = planSync({ matches: [m({ id: "113000000000001" })], state: emptyState(), freshState: false, now: NOW, cfg, canDetectRemovals: true });
+  const p = planSync({ matches: [m({ opponent: { name: "JL", code: "JL" } })], state: first.nextState, freshState: false, now: NOW, cfg, canDetectRemovals: true });
   assert.equal(p.stats.created, 0);
 });
 
@@ -170,11 +225,12 @@ test("planSync : on ne crée pas d'événement pour un match passé", () => {
 test("format : événement lisible et horaires", () => {
   const p = buildEventPayload(m(), cfg);
   assert.equal(p.summary, "MDR vs Joblife");
-  assert.equal(p.location, "Challengers France · Semaine 4 · BO3");
+  assert.equal(p.location, "VCT · EMEA Kickoff 2027 · Group A · BO3");
+  assert.equal(p.url, "https://www.twitch.tv/valorant_emea");
   assert.equal(p.startUtcIso, "2026-11-13T18:30:00.000Z"); // 30 min avant
   assert.equal(p.endUtcIso, "2026-11-13T22:00:00.000Z"); // BO3 ≈ 2h30 + 30 min
   assert.match(p.description, /Début officiel : ven\. 13 nov\.? · 20:00/);
-  assert.match(p.description, /Joblife \(JL\) — 3V – 1D/);
+  assert.match(p.description, /Adversaire : Joblife \(JL\)/);
 });
 
 test("ics : lignes pliées à 75 octets sans casser l'UTF-8", () => {
@@ -188,6 +244,6 @@ test("ics : lignes pliées à 75 octets sans casser l'UTF-8", () => {
 
 test("feed : prochain match en tête", () => {
   const feed = buildFeed([m({ id: "2", startUtcIso: "2026-11-20T19:00:00.000Z" }), m()], NOW);
-  assert.equal(feed.next?.id, "113000000000001");
+  assert.equal(feed.next?.id, "ps-1844426");
   assert.equal(feed.upcoming.length, 2);
 });
