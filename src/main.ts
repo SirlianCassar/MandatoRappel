@@ -4,7 +4,7 @@ import { readConfig, type Config } from "./config.js";
 import { createAuthedFetch, deleteCalendarObject, discoverCalendars, listEvents, putCalendarObject } from "./caldav.js";
 import { buildIcs } from "./ics.js";
 import { createBackends, sendAll, type Notice } from "./notify/index.js";
-import { getMatches, NeedsFallback } from "./sources/index.js";
+import { getMatches } from "./sources/index.js";
 import { FEED_PATH, readState, STATE_PATH, writeJson, type State } from "./state.js";
 import { buildFeed, planSync } from "./sync.js";
 
@@ -63,9 +63,9 @@ async function run(cfg: Config): Promise<void> {
   const notices: Notice[] = [];
 
   try {
-    console.log(`[INFO] Récupération des matchs ${cfg.teamName} (source : ${cfg.source})`);
+    console.log(`[INFO] Récupération des matchs ${cfg.teamName} (PandaScore)`);
     const src = await getMatches(cfg);
-    console.log(`[INFO] Source : ${src.source === "riot" ? "API officielle" : "scraping (secours)"} — ${src.matches.length} match(s) trouvé(s)`);
+    console.log(`[INFO] ${src.matches.length} match(s) à venir, en cours ou tout juste terminé(s)`);
     for (const m of src.matches) {
       console.log(`  · ${m.startUtcIso} ${m.team.code} vs ${m.opponent.code} ${m.bestOf ? `BO${m.bestOf}` : ""} [${m.status}] ${m.league}${m.stage ? ` / ${m.stage}` : ""}`);
     }
@@ -76,21 +76,9 @@ async function run(cfg: Config): Promise<void> {
       freshState: fresh,
       now,
       cfg,
-      // Le scraping ne couvre pas forcément tout le calendrier : on ne supprime rien sur cette base.
-      canDetectRemovals: src.source === "riot",
+      canDetectRemovals: true,
     });
     console.log(`[INFO] Plan : ${plan.stats.created} création(s), ${plan.stats.updated} mise(s) à jour, ${plan.stats.removed} suppression(s), ${plan.stats.unchanged} inchangé(s)`);
-
-    if (src.source === "scrape" && state.health.lastFallbackNotifiedDay !== today()) {
-      notices.push({
-        kind: "fallback",
-        title: "🛠️ Sync MDR : mode secours",
-        body: `L'API officielle ne répond pas, le scraping a pris le relais.${src.fallbackReason ? `\n${src.fallbackReason.slice(0, 200)}` : ""}`,
-        url: cfg.runUrl,
-        priority: "low",
-      });
-      plan.nextState.health.lastFallbackNotifiedDay = today();
-    }
 
     if (cfg.dryRun) {
       for (const a of plan.actions) console.log(`[DRY_RUN] ${a.type} ${a.uid}${a.type === "put" ? ` « ${a.payload.summary} »` : ""}`);
@@ -151,12 +139,6 @@ async function run(cfg: Config): Promise<void> {
     await writeJson(FEED_PATH, buildFeed(src.matches, now));
     console.log("[INFO] Synchronisation terminée.");
   } catch (e) {
-    if (e instanceof NeedsFallback) {
-      setOutput("needs_fallback", "true");
-      setOutput("fallback_reason", e.reason.slice(0, 200));
-      console.log("[INFO] Bascule vers le scraping de secours demandée au workflow.");
-      return;
-    }
     const partial: State = (e as any)?.partialState ?? state;
     const partialNotices: Notice[] = (e as any)?.partialNotices ?? [];
     partial.health.consecutiveFailures = (state.health.consecutiveFailures ?? 0) + 1;

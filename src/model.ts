@@ -1,4 +1,4 @@
-/** Modèle de match commun à toutes les sources (API officielle ou scraping de secours). */
+/** Modèle de match (source : PandaScore). */
 
 export type MatchStatus = "upcoming" | "live" | "completed";
 
@@ -9,19 +9,21 @@ export type TeamInfo = {
 };
 
 export type Match = {
-  /** Identifiant stable du match (id officiel Riot si dispo). */
+  /** Identifiant stable du match (ex. "ps-1844426"). */
   id: string;
-  source: "riot" | "scrape";
+  source: "pandascore";
   startUtcIso: string;
   status: MatchStatus;
   bestOf?: number;
-  league: string; // ex: "Challengers France"
-  stage?: string; // ex: "Semaine 2", "Playoffs"
+  league: string; // ex: "VCT · EMEA Kickoff: Europe - Qualifier 2027"
+  stage?: string; // ex: "Group A", "Playoffs"
   team: TeamInfo; // l'équipe suivie (MDR)
   opponent: TeamInfo;
   /** Score en manches (maps) gagnées, si le match a commencé. */
   score?: { team: number; opponent: number };
   outcome?: "win" | "loss";
+  /** Stream propre au match (sinon STREAM_URL). */
+  streamUrl?: string;
 };
 
 export function isUnknownTeam(t: { name?: string; code?: string } | undefined): boolean {

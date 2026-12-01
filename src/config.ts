@@ -1,19 +1,13 @@
 /** Lecture et validation de la configuration (variables d'environnement). */
 
-export type SourceMode = "auto" | "riot" | "scrape";
-export type FallbackMode = "inline" | "defer" | "off";
-
 export type Config = {
   icloudUsername: string;
   icloudAppPassword: string;
   calendarName?: string;
   teamName: string;
   teamAliases: string[];
-  leagues: string[];
-  leagueIds: string[];
-  source: SourceMode;
-  fallback: FallbackMode;
-  fallbackReason?: string;
+  pandascoreToken: string;
+  pandascoreTeamId?: number;
   dryRun: boolean;
   debug: boolean;
   streamUrl: string;
@@ -47,12 +41,12 @@ function int(v: string | undefined, dflt: number): number {
 export function readConfig(env: NodeJS.ProcessEnv = process.env, opts: { requireIcloud?: boolean } = {}): Config {
   const requireIcloud = opts.requireIcloud ?? true;
   const missing: string[] = [];
+  if (requireIcloud && !env.PANDASCORE_TOKEN) missing.push("PANDASCORE_TOKEN");
   if (requireIcloud && !env.ICLOUD_USERNAME) missing.push("ICLOUD_USERNAME");
   if (requireIcloud && !env.ICLOUD_APP_PASSWORD) missing.push("ICLOUD_APP_PASSWORD");
   if (missing.length) throw new Error(`Variables d'environnement manquantes : ${missing.join(", ")}`);
 
-  const source = (env.SOURCE ?? "auto").trim().toLowerCase();
-  const fallback = (env.FALLBACK_MODE ?? "inline").trim().toLowerCase();
+  const teamId = Number.parseInt(env.PANDASCORE_TEAM_ID ?? "", 10);
 
   const runUrl =
     env.GITHUB_SERVER_URL && env.GITHUB_REPOSITORY && env.GITHUB_RUN_ID
@@ -65,15 +59,13 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env, opts: { require
     calendarName: env.ICLOUD_CALENDAR_NAME?.trim() || undefined,
     teamName: (env.TEAM_NAME ?? "MDR").trim() || "MDR",
     teamAliases: list(env.TEAM_ALIASES, ["Mandatory"]),
-    leagues: list(env.LEAGUES, ["Challengers France"]),
-    leagueIds: list(env.LEAGUE_IDS),
-    source: (["auto", "riot", "scrape"].includes(source) ? source : "auto") as SourceMode,
-    fallback: (["inline", "defer", "off"].includes(fallback) ? fallback : "inline") as FallbackMode,
-    fallbackReason: env.FALLBACK_REASON?.trim() || undefined,
+    pandascoreToken: env.PANDASCORE_TOKEN?.trim() ?? "",
+    // Mandatory = 130451 sur PandaScore ; sans cette variable, l'équipe est cherchée par nom.
+    pandascoreTeamId: Number.isFinite(teamId) && teamId > 0 ? teamId : undefined,
     dryRun: truthy(env.DRY_RUN),
     debug: truthy(env.DEBUG),
     streamUrl: env.STREAM_URL?.trim() || "https://www.twitch.tv/zerator",
-    matchPageUrl: env.MATCH_PAGE_URL?.trim() || "https://valorantesports.com/fr-FR/",
+    matchPageUrl: env.MATCH_PAGE_URL?.trim() || "https://liquipedia.net/valorant/Mandatory",
     preMatchMinutes: int(env.PRE_MATCH_MINUTES, 30),
     postMatchMinutes: int(env.POST_MATCH_MINUTES, 30),
     notifyResults: truthy(env.NOTIFY_RESULTS, true),

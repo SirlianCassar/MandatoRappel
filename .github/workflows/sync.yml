@@ -33,8 +33,9 @@ env:
   ICLOUD_CALENDAR_NAME: ${{ vars.ICLOUD_CALENDAR_NAME || 'Matchs Mandatory' }}
   TEAM_NAME: ${{ vars.TEAM_NAME }}
   TEAM_ALIASES: ${{ vars.TEAM_ALIASES }}
-  LEAGUES: ${{ vars.LEAGUES }}
-  LEAGUE_IDS: ${{ vars.LEAGUE_IDS }}
+  PANDASCORE_TOKEN: ${{ secrets.PANDASCORE_TOKEN }}
+  # Mandatory = 130451 sur PandaScore (évite une recherche par nom à chaque run)
+  PANDASCORE_TEAM_ID: ${{ vars.PANDASCORE_TEAM_ID || '130451' }}
   STREAM_URL: ${{ vars.STREAM_URL }}
   NOTIFY_RESULTS: ${{ vars.NOTIFY_RESULTS }}
   NOTIFY_BACKENDS: ${{ vars.NOTIFY_BACKENDS }}
@@ -49,11 +50,8 @@ env:
   NOTIFY_TELEGRAM_CHAT_ID: ${{ secrets.NOTIFY_TELEGRAM_CHAT_ID }}
   NOTIFY_DISCORD_WEBHOOK_URL: ${{ secrets.NOTIFY_DISCORD_WEBHOOK_URL }}
   NOTIFY_WEBHOOK_URL: ${{ secrets.NOTIFY_WEBHOOK_URL }}
-  RIOT_ESPORTS_API_BASE: ${{ vars.RIOT_ESPORTS_API_BASE }}
-  RIOT_ESPORTS_API_KEY: ${{ vars.RIOT_ESPORTS_API_KEY }}
   DRY_RUN: ${{ inputs.dry_run && 'true' || '' }}
   DEBUG: ${{ inputs.debug && 'true' || '' }}
-  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
 
 jobs:
   sync:
@@ -83,23 +81,9 @@ jobs:
         if: inputs.test_notification
         run: npm run notify:test
 
-      - name: Synchronisation (API officielle)
+      - name: Synchronisation (PandaScore → iCloud)
         id: sync
         if: ${{ !inputs.test_notification }}
-        env:
-          FALLBACK_MODE: defer
-        run: npm run sync
-
-      - name: Installer Chromium (secours)
-        if: steps.sync.outputs.needs_fallback == 'true'
-        run: npx playwright install --with-deps chromium
-
-      - name: Synchronisation (scraping de secours)
-        id: fallback
-        if: steps.sync.outputs.needs_fallback == 'true'
-        env:
-          SOURCE: scrape
-          FALLBACK_REASON: ${{ steps.sync.outputs.fallback_reason }}
         run: npm run sync
 
       - name: Sauvegarder l'état (branche state)
@@ -121,5 +105,5 @@ jobs:
           echo "État sauvegardé."
 
       - name: Alerte si échec non signalé
-        if: ${{ failure() && steps.sync.outputs.failure_notified != 'true' && steps.fallback.outputs.failure_notified != 'true' && env.NOTIFY_BACKENDS != '' }}
+        if: ${{ failure() && steps.sync.outputs.failure_notified != 'true' && env.NOTIFY_BACKENDS != '' }}
         run: npm run notify:failure || true
