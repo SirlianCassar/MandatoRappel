@@ -2,8 +2,11 @@ name: Sync MDR → iCloud
 
 on:
   schedule:
-    # Toutes les heures de 7h à 23h (heure de Paris, été comme hiver)
-    - cron: "17 5-22 * * *"
+    # Une fois par jour à 23h50, heure de Paris.
+    # GitHub planifie en UTC : 22h50 UTC = 23h50 en hiver, 21h50 UTC = 23h50 en été.
+    # Le job « horaire » ne garde que celui des deux qui tombe à 23h50 à Paris.
+    - cron: "50 22 * * *"
+    - cron: "50 21 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -54,7 +57,28 @@ env:
   DEBUG: ${{ inputs.debug && 'true' || '' }}
 
 jobs:
+  horaire:
+    runs-on: ubuntu-24.04
+    outputs:
+      go: ${{ steps.check.outputs.go }}
+    steps:
+      - id: check
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "go=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          offset=$(TZ=Europe/Paris date +%z)
+          if { [ "$offset" = "+0100" ] && [ "$SCHEDULE" = "50 22 * * *" ]; } || \
+             { [ "$offset" = "+0200" ] && [ "$SCHEDULE" = "50 21 * * *" ]; }; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "Horaire « $SCHEDULE » ignoré (décalage Paris $offset)."
+          fi
+
   sync:
+    needs: horaire
+    if: needs.horaire.outputs.go == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
