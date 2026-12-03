@@ -1,0 +1,51 @@
+{
+  "next": {
+    "bestOf": 5,
+    "competition": "VCT · EMEA Kickoff: Europe - Qualifier 2027 · Group A",
+    "id": "ps-1844428",
+    "label": "MDR vs CGN Esports",
+    "opponent": "CGN Esports",
+    "opponentCode": "CGN",
+    "outcome": null,
+    "score": null,
+    "start": "2026-12-05T16:00:00.000Z",
+    "startParis": "2026-12-05T17:00:00.000+01:00",
+    "status": "upcoming",
+    "stream": "https://www.twitch.tv/valorant_emea",
+    "when": "sam. 5 déc. · 17:00"
+  },
+  "results": [
+    {
+      "bestOf": 3,
+      "competition": "VCT · EMEA Kickoff: Europe - Qualifier 2027 · Group A",
+      "id": "ps-1844426",
+      "opponent": "Eintracht Frankfurt",
+      "opponentCode": "SGE",
+      "outcome": "win",
+      "score": {
+        "opponent": 0,
+        "team": 2
+      },
+      "start": "2026-12-03T16:28:45.000Z",
+      "status": "completed",
+      "stream": "https://www.twitch.tv/valorant_emea"
+    }
+  ],
+  "upcoming": [
+    {
+      "bestOf": 5,
+      "competition": "VCT · EMEA Kickoff: Europe - Qualifier 2027 · Group A",
+      "id": "ps-1844428",
+      "label": "MDR vs CGN Esports",
+      "opponent": "CGN Esports",
+      "opponentCode": "CGN",
+      "outcome": null,
+      "score": null,
+      "start": "2026-12-05T16:00:00.000Z",
+      "startParis": "2026-12-05T17:00:00.000+01:00",
+      "status": "upcoming",
+      "stream": "https://www.twitch.tv/valorant_emea",
+      "when": "sam. 5 déc. · 17:00"
+    }
+  ]
+}
