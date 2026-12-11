@@ -1,0 +1,30 @@
+{
+  "events": {
+    "mdr2-ps-1844428": {
+      "hash": "d9439edbef74dd7a",
+      "matchId": "ps-1844428",
+      "missingRuns": 0,
+      "opponent": "CGN",
+      "resultNotified": true,
+      "startUtcIso": "2026-12-05T16:08:44.000Z",
+      "status": "completed",
+      "summary": "✅ MDR 3–2 CGN Esports"
+    },
+    "mdr2-ps-1864399": {
+      "hash": "c48494b7ad6ae737",
+      "matchId": "ps-1864399",
+      "missingRuns": 0,
+      "opponent": "SGE",
+      "startUtcIso": "2026-12-18T13:00:00.000Z",
+      "status": "upcoming",
+      "summary": "MDR vs Eintracht Frankfurt"
+    }
+  },
+  "health": {
+    "consecutiveFailures": 0,
+    "lastFailureNotifiedDay": "2026-12-01",
+    "lastFallbackNotifiedDay": "2026-12-01"
+  },
+  "migratedV1": true,
+  "version": 2
+}

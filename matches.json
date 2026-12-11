@@ -1,0 +1,35 @@
+{
+  "next": {
+    "bestOf": 3,
+    "competition": "Project Blender · Phase 3 2026 · Playoffs",
+    "id": "ps-1864399",
+    "label": "MDR vs Eintracht Frankfurt",
+    "opponent": "Eintracht Frankfurt",
+    "opponentCode": "SGE",
+    "outcome": null,
+    "score": null,
+    "start": "2026-12-18T13:00:00.000Z",
+    "startParis": "2026-12-18T14:00:00.000+01:00",
+    "status": "upcoming",
+    "stream": "https://www.twitch.tv/valorant_emea",
+    "when": "ven. 18 déc. · 14:00"
+  },
+  "results": [],
+  "upcoming": [
+    {
+      "bestOf": 3,
+      "competition": "Project Blender · Phase 3 2026 · Playoffs",
+      "id": "ps-1864399",
+      "label": "MDR vs Eintracht Frankfurt",
+      "opponent": "Eintracht Frankfurt",
+      "opponentCode": "SGE",
+      "outcome": null,
+      "score": null,
+      "start": "2026-12-18T13:00:00.000Z",
+      "startParis": "2026-12-18T14:00:00.000+01:00",
+      "status": "upcoming",
+      "stream": "https://www.twitch.tv/valorant_emea",
+      "when": "ven. 18 déc. · 14:00"
+    }
+  ]
+}
