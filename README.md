@@ -12,8 +12,8 @@ Les matchs viennent de l'**API PandaScore** (plan gratuit) : toutes les compéti
 
 - **Titre** : `MDR vs Joblife`, puis `✅ MDR 2–1 Joblife` / `❌ MDR 0–2 Joblife` une fois joué
 - **Lieu** : `VCT · EMEA Kickoff: Europe - Qualifier 2027 · Group A · BO3`
-- **Horaires** : début 30 min avant le match ; fin estimée selon le format (BO1 ≈ 1 h, BO3 ≈ 2 h 30, BO5 ≈ 4 h) + 30 min
-- **Rappels** : 1 jour avant et 1 heure avant l'heure officielle
+- **Horaires** : début pile à l'heure officielle du match ; fin estimée selon le format (BO1 ≈ 1 h, BO3 ≈ 2 h 30, BO5 ≈ 4 h) + 30 min
+- **Rappels** : la veille (24 h avant) et 15 min avant le début du match
 - **Notes** : compétition, format, heure officielle, adversaire et son bilan, liens Twitch et site officiel
 - **URL** : le stream du match (le stream officiel français s'il existe), tap direct depuis l'app Calendrier
 

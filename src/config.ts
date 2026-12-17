@@ -66,7 +66,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env, opts: { require
     debug: truthy(env.DEBUG),
     streamUrl: env.STREAM_URL?.trim() || "https://www.twitch.tv/zerator",
     matchPageUrl: env.MATCH_PAGE_URL?.trim() || "https://liquipedia.net/valorant/Mandatory",
-    preMatchMinutes: int(env.PRE_MATCH_MINUTES, 30),
+    preMatchMinutes: int(env.PRE_MATCH_MINUTES, 0), // l'événement commence pile à l'heure du match
     postMatchMinutes: int(env.POST_MATCH_MINUTES, 30),
     notifyResults: truthy(env.NOTIFY_RESULTS, true),
     // NOTIFY_BACKENDS (plusieurs, séparés par des virgules) ; NOTIFY_BACKEND gardé pour compatibilité v1.

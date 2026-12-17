@@ -11,7 +11,7 @@ import type { Match } from "../src/model.js";
 const cfg = {
   streamUrl: "https://www.twitch.tv/zerator",
   matchPageUrl: "https://valorantesports.com/fr-FR/",
-  preMatchMinutes: 30,
+  preMatchMinutes: 0,
   postMatchMinutes: 30,
   notifyResults: true,
   removeAfterMissingRuns: 3,
@@ -227,7 +227,7 @@ test("format : événement lisible et horaires", () => {
   assert.equal(p.summary, "MDR vs Joblife");
   assert.equal(p.location, "VCT · EMEA Kickoff 2027 · Group A · BO3");
   assert.equal(p.url, "https://www.twitch.tv/valorant_emea");
-  assert.equal(p.startUtcIso, "2026-11-13T18:30:00.000Z"); // 30 min avant
+  assert.equal(p.startUtcIso, "2026-11-13T19:00:00.000Z"); // pile à l'heure du match
   assert.equal(p.endUtcIso, "2026-11-13T22:00:00.000Z"); // BO3 ≈ 2h30 + 30 min
   assert.match(p.description, /Début officiel : ven\. 13 nov\.? · 20:00/);
   assert.match(p.description, /Adversaire : Joblife \(JL\)/);
@@ -239,7 +239,8 @@ test("ics : lignes pliées à 75 octets sans casser l'UTF-8", () => {
   assert.equal(folded.split("\r\n").map((l, i) => (i ? l.slice(1) : l)).join(""), "DESCRIPTION:" + "é".repeat(100));
   const ics = buildIcs({ uid: "mdr2-1", dtstampUtcIso: NOW.toISO()!, payload: buildEventPayload(m(), cfg) });
   assert.equal((ics.match(/BEGIN:VALARM/g) ?? []).length, 2);
-  assert.match(ics, /TRIGGER;VALUE=DATE-TIME:20261112T190000Z/); // 1 jour avant
+  assert.match(ics, /TRIGGER;VALUE=DATE-TIME:20261112T190000Z/); // la veille
+  assert.match(ics, /TRIGGER;VALUE=DATE-TIME:20261113T184500Z/); // 15 min avant
 });
 
 test("feed : prochain match en tête", () => {

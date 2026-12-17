@@ -106,8 +106,8 @@ export function buildEventPayload(m: Match, cfg: { streamUrl: string; matchPageU
     startUtcIso: start.toUTC().toISO()!,
     endUtcIso: end.toUTC().toISO()!,
     officialStartUtcIso: official.toUTC().toISO()!,
-    // Rappels fixes (1 jour et 1 heure avant l'heure officielle) : ils ne dépendent plus
-    // du jour d'exécution, donc plus de fausses "mises à jour" d'un jour sur l'autre.
-    alarmsUtcIso: [official.minus({ days: 1 }), official.minus({ hours: 1 })].map((d) => d.toUTC().toISO()!),
+    // Rappels fixes (la veille, 24 h avant, et 15 min avant l'heure officielle) : ils ne dépendent
+    // pas du jour d'exécution, donc pas de fausses "mises à jour" d'un jour sur l'autre.
+    alarmsUtcIso: [official.minus({ days: 1 }), official.minus({ minutes: 15 })].map((d) => d.toUTC().toISO()!),
   };
 }
