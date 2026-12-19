@@ -1,0 +1,21 @@
+{
+  "next": null,
+  "results": [
+    {
+      "bestOf": 3,
+      "competition": "Project Blender · Phase 3 2026 · Playoffs",
+      "id": "ps-1864399",
+      "opponent": "Eintracht Frankfurt",
+      "opponentCode": "SGE",
+      "outcome": "loss",
+      "score": {
+        "opponent": 2,
+        "team": 0
+      },
+      "start": "2026-12-18T12:33:31.000Z",
+      "status": "completed",
+      "stream": "https://www.twitch.tv/valorant_emea"
+    }
+  ],
+  "upcoming": []
+}

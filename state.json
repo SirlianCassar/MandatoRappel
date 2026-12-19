@@ -1,0 +1,21 @@
+{
+  "events": {
+    "mdr2-ps-1864399": {
+      "hash": "b3578ff2a082355a",
+      "matchId": "ps-1864399",
+      "missingRuns": 0,
+      "opponent": "SGE",
+      "resultNotified": true,
+      "startUtcIso": "2026-12-18T12:33:31.000Z",
+      "status": "completed",
+      "summary": "❌ MDR 0–2 Eintracht Frankfurt"
+    }
+  },
+  "health": {
+    "consecutiveFailures": 0,
+    "lastFailureNotifiedDay": "2026-12-01",
+    "lastFallbackNotifiedDay": "2026-12-01"
+  },
+  "migratedV1": true,
+  "version": 2
+}
